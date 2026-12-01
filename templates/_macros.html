@@ -1,0 +1,26 @@
+{% macro brand() %}
+<a class="brand" href="{{ url_for('index') }}" aria-label="Achievement Vault home">
+  <span class="brand-mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/></svg>
+  </span>
+  <span>Achievement Vault<small>Student Archive</small></span>
+</a>
+{% endmacro %}
+
+{% macro error(errors, name) %}{% if errors and errors.get(name) %}<span class="field-error"><i data-lucide="alert-circle" style="width:14px;height:14px"></i>{{ errors[name] }}</span>{% endif %}{% endmacro %}
+
+{% macro badge(status) %}<span class="badge badge-{{ status }}">{{ status }}</span>{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro status_icon(status) %}{{ {'Approved': 'check', 'Pending': 'clock', 'Rejected': 'x'}[status] }}{% endmacro %}
+
+{% macro theme_toggle(compact=false) %}
+<button class="theme-toggle {{ 'compact' if compact else '' }}" type="button" data-theme-toggle aria-label="Toggle color theme" title="Switch light/dark theme">
+  <span class="theme-icons" aria-hidden="true">
+    <i data-lucide="sun" class="ico-sun"></i>
+    <i data-lucide="moon" class="ico-moon"></i>
+  </span>
+  {% if not compact %}<span class="theme-label">Light mode</span>{% endif %}
+</button>
+{% endmacro %}

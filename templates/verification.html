@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set active = 'queue' %}
+{% block title %}Verify: {{ a.title }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="font-size:34px;max-width:760px">{{ a.title }}</h1>
+    <p>Submitted by <b style="color:var(--text)">{{ a.student_name }}</b> <span class="mono">({{ a.usn }})</span> on {{ a.created_at|fmt_date }}</p>
+  </div>
+  <div class="actions">{{ m.badge(a.status) }}<a class="btn btn-ghost" href="{{ url_for('faculty_dashboard') }}"><i data-lucide="arrow-left"></i>Queue</a></div>
+</div>
+
+<div class="detail-grid">
+  <div style="display:grid;gap:20px">
+    <section class="panel">
+      <div class="panel-head"><h3>Achievement details</h3></div>
+      <dl class="kv">
+        <dt>Category</dt><dd>{{ a.category_name }}</dd>
+        {% if a.subcategory %}<dt>Subcategory</dt><dd>{{ a.subcategory }}</dd>{% endif %}
+        <dt>Level</dt><dd>{{ a.level }}</dd>
+        <dt>Organization</dt><dd>{{ a.organization }}</dd>
+        <dt>Achievement date</dt><dd>{{ a.achievement_date|fmt_date }}</dd>
+        <dt>Description</dt><dd style="font-weight:500;color:var(--text-soft)">{{ a.description or 'No description provided.' }}</dd>
+        <dt>Student</dt><dd><a href="{{ url_for('faculty_students', sid=a.student_id) }}">{{ a.student_name }}</a><br><span class="muted" style="font-weight:500;font-size:13px">{{ a.department }} &middot; {{ a.student_email }}</span></dd>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h3>Verification decision</h3></div>
+      {% if a.status == 'Pending' %}
+      <form method="post" action="{{ url_for('decide', aid=a.achievement_id) }}" class="decision" id="decision-form">
+        {{ m.csrf() }}
+        <input type="hidden" name="next" value="{{ url_for('faculty_dashboard') }}">
+        <div class="field" style="margin:0">
+          <label for="remarks">Verification remarks <span class="muted" style="font-weight:500">(required when rejecting)</span></label>
+          <textarea class="input" id="remarks" name="remarks" maxlength="500" placeholder="Add notes about the certificate or your decision."></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-success btn-lg" type="submit" name="decision" value="Approved"><i data-lucide="check-circle-2"></i>Approve</button>
+          <button class="btn btn-danger btn-lg" type="submit" name="decision" value="Rejected"><i data-lucide="x-circle"></i>Reject</button>
+        </div>
+        <p class="field-hint">Each achievement can be verified only once. The decision is final and visible to the student.</p>
+      </form>
+      {% else %}
+      <div class="decision">
+        <div class="locked-note {{ a.status }}">
+          <i data-lucide="{{ 'badge-check' if a.status == 'Approved' else 'octagon-x' }}"></i>
+          <div><b>{{ a.status }} by {{ a.verified_by }}</b>
+            <p>{{ a.remarks or 'No remarks were recorded.' }}</p>
+            <p class="muted" style="font-size:12.5px">{{ a.verified_at|fmt_datetime }} &middot; this record is locked</p></div>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    {% if history %}
+    <section class="panel">
+      <div class="panel-head"><h3>Other records from this student</h3></div>
+      <ul class="feed">
+        {% for h in history %}
+        <li><span class="dot {{ h.status }}"><i data-lucide="{{ m.status_icon(h.status) }}"></i></span>
+          <div style="flex:1"><a href="{{ url_for('verification', aid=h.achievement_id) }}"><b>{{ h.title }}</b></a><small>{{ h.achievement_date|fmt_date }}</small></div>{{ m.badge(h.status) }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <section class="panel" style="position:sticky;top:24px">
+    <div class="panel-head">
+      <h3>Certificate</h3>
+      {% if a.certificate_id %}
+      <div class="row-actions">
+        <a class="btn btn-sm btn-ghost" target="_blank" href="{{ url_for('certificate_view', cid=a.certificate_id) }}"><i data-lucide="external-link" style="width:14px;height:14px"></i>Open</a>
+        <a class="btn btn-sm btn-ghost" href="{{ url_for('certificate_download', cid=a.certificate_id) }}"><i data-lucide="download" style="width:14px;height:14px"></i>Download</a>
+      </div>
+      {% endif %}
+    </div>
+    {% if a.certificate_id %}
+      <div style="padding:12px 24px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)">{{ a.original_filename }} &middot; {{ a.file_size|filesize }}</div>
+      {% if a.mime_type == 'application/pdf' %}
+        <iframe class="preview-frame" title="Certificate preview" src="{{ url_for('certificate_view', cid=a.certificate_id) }}"></iframe>
+      {% else %}
+        <div class="preview-img"><img alt="Certificate" src="{{ url_for('certificate_view', cid=a.certificate_id) }}" data-cert-preview data-url="{{ url_for('certificate_view', cid=a.certificate_id) }}" data-download="{{ url_for('certificate_download', cid=a.certificate_id) }}" data-title="{{ a.title }}" data-meta="{{ a.category_name }}{% if a.subcategory %} · {{ a.subcategory }}{% endif %} · {{ a.organization }}" data-mime="{{ a.mime_type }}"></div>
+      {% endif %}
+    {% else %}
+      <div class="empty"><i data-lucide="file-x"></i><h4>No certificate attached</h4><p>The student did not upload proof for this achievement.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set active = 'dashboard' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+{% set donut = [
+  {'label': 'Approved', 'value': stats.approved, 'color': '#35d6a0'},
+  {'label': 'Pending', 'value': stats.pending, 'color': '#f5b94a'},
+  {'label': 'Rejected', 'value': stats.rejected, 'color': '#ff6b7d'}] %}
+<div class="page-head">
+  <div>
+    <h1><span data-greeting>Welcome</span>, <em class="grad-text">{{ session.get('name').split()[0] }}</em></h1>
+    <p>Here is the current state of your achievement vault.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('add_achievement') }}"><i data-lucide="plus"></i>New achievement</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat violet"><div class="top">Total achievements <i data-lucide="trophy"></i></div><b data-count="{{ stats.total }}">0</b><small>All submissions</small></div>
+  <div class="stat green"><div class="top">Approved <i data-lucide="badge-check"></i></div><b data-count="{{ stats.approved }}">0</b><small>Verified by faculty</small></div>
+  <div class="stat amber"><div class="top">Pending <i data-lucide="clock-3"></i></div><b data-count="{{ stats.pending }}">0</b><small>Awaiting review</small></div>
+  <div class="stat red"><div class="top">Rejected <i data-lucide="octagon-x"></i></div><b data-count="{{ stats.rejected }}">0</b><small>Needs attention</small></div>
+</div>
+
+<div class="quick-actions">
+  <a class="quick" href="{{ url_for('add_achievement') }}"><span class="ico"><i data-lucide="file-plus-2"></i></span><div><b>Add achievement</b><small>Submit with certificate</small></div><i data-lucide="arrow-right"></i></a>
+  <a class="quick" href="{{ url_for('achievements') }}"><span class="ico"><i data-lucide="list-filter"></i></span><div><b>Search history</b><small>Filter by year or status</small></div><i data-lucide="arrow-right"></i></a>
+  <a class="quick" href="{{ url_for('certificate_vault') }}"><span class="ico"><i data-lucide="archive"></i></span><div><b>Open vault</b><small>View all certificates</small></div><i data-lucide="arrow-right"></i></a>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h3>Recent activity</h3><a class="btn btn-ghost btn-sm" href="{{ url_for('achievements') }}">View all</a></div>
+    {% if recent %}
+    <ul class="feed">
+      {% for r in recent %}
+      <li>
+        <span class="dot {{ r.status }}"><i data-lucide="{{ m.status_icon(r.status) }}"></i></span>
+        <div style="flex:1;min-width:0">
+          <b>{{ r.title }}</b>
+          <small>
+            {% if r.status == 'Pending' %}Submitted {{ r.created_at|fmt_datetime }}
+            {% else %}{{ r.status }} by {{ r.verified_by or 'faculty' }} &middot; {{ r.verified_at|fmt_datetime }}{% endif %}
+            &middot; {{ r.category_name }}{% if r.subcategory %} ({{ r.subcategory }}){% endif %}
+          </small>
+          {% if r.remarks %}<div class="note">{{ r.remarks }}</div>{% endif %}
+        </div>
+        {{ m.badge(r.status) }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty"><i data-lucide="inbox"></i><h4>Your vault is empty</h4><p>Add your first achievement to see activity here.</p>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('add_achievement') }}"><i data-lucide="plus"></i>Add achievement</a></div>
+    {% endif %}
+  </section>
+
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="panel">
+      <div class="panel-head"><h3>Verification status</h3></div>
+      {% if stats.total %}
+      <div class="donut-wrap">
+        <div class="donut" data-donut='{{ donut|tojson }}'>
+          <div class="center"><b>{{ stats.total }}</b><small>total</small></div>
+        </div>
+        <div class="legend">
+          {% for d in donut %}<div><i style="background:{{ d.color }}"></i>{{ d.label }}<b>{{ d.value }}</b></div>{% endfor %}
+        </div>
+      </div>
+      {% else %}<div class="empty"><i data-lucide="chart-pie"></i><p>Charts appear after your first submission.</p></div>{% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h3>Category breakdown</h3></div>
+      {% if categories %}
+      {% set top = categories[0].total %}
+      <div class="bars">
+        {% for c in categories %}
+        <div class="bar-row">
+          <div class="meta"><span>{{ c.name }}</span><span>{{ c.total }}</span></div>
+          <div class="bar-track"><div class="bar-fill" data-width="{{ (c.total / top * 100)|round|int }}"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty"><i data-lucide="layers"></i><p>No categories yet.</p></div>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

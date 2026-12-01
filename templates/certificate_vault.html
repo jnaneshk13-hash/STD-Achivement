@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set active = 'vault' %}
+{% block title %}Certificate vault{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Certificate vault</h1>
+    <p>{{ summary.files }} file{{ '' if summary.files == 1 else 's' }} stored &middot; {{ summary.bytes|filesize }} used</p>
+  </div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('add_achievement') }}"><i data-lucide="upload"></i>Upload certificate</a></div>
+</div>
+
+<form class="toolbar glass vault-toolbar" method="get" data-autofilter>
+  <div class="input-icon"><i data-lucide="search"></i>
+    <input class="input" type="search" name="q" value="{{ filters.q }}" placeholder="Search title, subcategory or org" aria-label="Search"></div>
+  <select class="input" name="category" aria-label="Category">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if filters.category == c.category_id }}>{{ c.name }}</option>{% endfor %}
+  </select>
+  <select class="input" name="subcategory" aria-label="Subcategory">
+    <option value="">All subcategories</option>
+    {% for s in subcategories %}<option value="{{ s }}" {{ 'selected' if filters.subcategory == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select class="input" name="status" aria-label="Status">
+    <option value="">Any status</option>
+    {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <div class="row-actions">
+    <button class="btn btn-primary btn-icon" type="submit" aria-label="Search"><i data-lucide="search"></i></button>
+    {% if filters.q or filters.category or filters.subcategory or filters.status %}<a class="btn btn-ghost btn-icon" href="{{ url_for('certificate_vault') }}" aria-label="Clear"><i data-lucide="rotate-ccw"></i></a>{% endif %}
+  </div>
+</form>
+
+{% if rows %}
+<div class="vault-grid">
+  {% for a in rows %}
+  <article class="vcard">
+    <div class="vthumb" role="button" tabindex="0" aria-label="Preview {{ a.title }}" data-cert-preview data-url="{{ url_for('certificate_view', cid=a.certificate_id) }}" data-download="{{ url_for('certificate_download', cid=a.certificate_id) }}" data-title="{{ a.title }}" data-meta="{{ a.category_name }}{% if a.subcategory %} · {{ a.subcategory }}{% endif %} · {{ a.organization }} · {{ a.achievement_date|fmt_date }}" data-mime="{{ a.mime_type }}">
+      {% if a.mime_type == 'application/pdf' %}
+        <div class="pdf"><i data-lucide="file-text"></i><span>PDF DOCUMENT</span></div>
+      {% else %}
+        <img loading="lazy" alt="Certificate for {{ a.title }}" src="{{ url_for('certificate_view', cid=a.certificate_id) }}">
+      {% endif %}
+      {{ m.badge(a.status) }}
+      <span class="vthumb-zoom" aria-hidden="true"><i data-lucide="maximize-2" style="width:15px;height:15px"></i></span>
+    </div>
+    <div class="vbody">
+      <h3>{{ a.title }}</h3>
+      <div class="meta">
+        {{ a.category_name }}{% if a.subcategory %} &middot; <strong style="color:var(--text-soft)">{{ a.subcategory }}</strong>{% endif %} &middot; {{ a.achievement_date|fmt_date }}<br>
+        {{ a.organization }} &middot; {{ a.file_size|filesize }}
+      </div>
+    </div>
+    <div class="vfoot">
+      <a class="btn btn-sm" target="_blank" href="{{ url_for('certificate_view', cid=a.certificate_id) }}" data-cert-preview data-url="{{ url_for('certificate_view', cid=a.certificate_id) }}" data-download="{{ url_for('certificate_download', cid=a.certificate_id) }}" data-title="{{ a.title }}" data-meta="{{ a.category_name }}{% if a.subcategory %} · {{ a.subcategory }}{% endif %} · {{ a.organization }} · {{ a.achievement_date|fmt_date }}" data-mime="{{ a.mime_type }}"><i data-lucide="eye" style="width:14px;height:14px"></i>Preview</a>
+      <a class="btn btn-sm" href="{{ url_for('certificate_download', cid=a.certificate_id) }}"><i data-lucide="download" style="width:14px;height:14px"></i>Download</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel empty">
+  <i data-lucide="archive"></i>
+  <h4>No certificates found</h4>
+  <p>Certificates you upload with your achievements are stored here.</p>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('add_achievement') }}"><i data-lucide="plus"></i>Add achievement</a>
+</div>
+{% endif %}
+{% endblock %}

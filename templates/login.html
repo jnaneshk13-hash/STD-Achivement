@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set public = true %}
+{% block title %}Sign in{% endblock %}
+
+{% block public %}
+<header class="topbar">
+  <div class="topbar-inner">
+    {{ m.brand() }}
+    <div class="nav-actions">{{ m.theme_toggle(compact=true) }}<a class="btn btn-ghost btn-sm" href="{{ url_for('register') }}">Create account</a></div>
+  </div>
+</header>
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <span class="eyebrow">Welcome back</span>
+    <h2>Your achievements, <span class="grad-text">safely vaulted.</span></h2>
+    <p>Sign in to manage submissions, review certificates or administer the archive.</p>
+    <ul class="auth-points">
+      <li><span class="ico"><i data-lucide="trophy"></i></span><span>Track every achievement from submission to verification.</span></li>
+      <li><span class="ico"><i data-lucide="shield-check"></i></span><span>Faculty approvals are recorded with remarks and timestamps.</span></li>
+      <li><span class="ico"><i data-lucide="lock-keyhole"></i></span><span>Your certificates are visible only to you and authorised reviewers.</span></li>
+    </ul>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>Sign in</h1>
+      <p class="sub">Choose your role and enter your credentials.</p>
+
+      <div class="role-tabs" role="tablist">
+        <a href="{{ url_for('login', role='student', next=request.args.get('next')) }}" class="{{ 'active' if role == 'student' }}"><i data-lucide="graduation-cap" style="width:15px;height:15px"></i>Student</a>
+        <a href="{{ url_for('login', role='faculty', next=request.args.get('next')) }}" class="{{ 'active' if role == 'faculty' }}"><i data-lucide="presentation" style="width:15px;height:15px"></i>Faculty</a>
+        <a href="{{ url_for('login', role='admin', next=request.args.get('next')) }}" class="{{ 'active' if role == 'admin' }}"><i data-lucide="shield" style="width:15px;height:15px"></i>Admin</a>
+      </div>
+
+      {% if error %}<div class="alert alert-error" role="alert"><i data-lucide="alert-circle"></i><span>{{ error }}</span></div>{% endif %}
+
+      <form method="post" novalidate>
+        {{ m.csrf() }}
+        <input type="hidden" name="role" value="{{ role }}">
+        <div class="field">
+          <label for="email">Email address</label>
+          <div class="input-icon"><i data-lucide="mail"></i>
+            <input class="input" id="email" name="email" type="email" value="{{ email }}" placeholder="you@college.edu" autocomplete="username" required autofocus>
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="pw-wrap">
+            <div class="input-icon"><i data-lucide="lock"></i>
+              <input class="input" id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+            </div>
+            <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in as {{ role|capitalize }} <i data-lucide="arrow-right"></i></button>
+      </form>
+      {% if role == 'student' %}
+      <p class="auth-foot">New to the vault? <a href="{{ url_for('register') }}">Create a student account</a></p>
+      {% else %}
+      <p class="auth-foot">{{ role|capitalize }} accounts are issued by the administrator.</p>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

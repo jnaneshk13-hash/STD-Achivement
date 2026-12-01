@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set active = 'queue' %}
+{% block title %}Verification queue{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Verification queue</h1>
+    <p>Review submitted achievements, inspect certificates and record your decision.</p>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="{{ url_for('faculty_students') }}"><i data-lucide="users-round"></i>Student records</a></div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat amber"><div class="top">Awaiting review <i data-lucide="clock-3"></i></div><b data-count="{{ stats.pending }}">0</b><small>Pending submissions</small></div>
+  <div class="stat green"><div class="top">Approved by you <i data-lucide="badge-check"></i></div><b data-count="{{ stats.approved }}">0</b><small>Your approvals</small></div>
+  <div class="stat red"><div class="top">Rejected by you <i data-lucide="octagon-x"></i></div><b data-count="{{ stats.rejected }}">0</b><small>Your rejections</small></div>
+  <div class="stat violet"><div class="top">All records <i data-lucide="database"></i></div><b data-count="{{ stats.total }}">0</b><small>In the archive</small></div>
+</div>
+
+<form class="toolbar glass faculty" method="get" data-autofilter>
+  <div class="input-icon"><i data-lucide="search"></i>
+    <input class="input" type="search" name="q" value="{{ filters.q }}" placeholder="Search title, subcategory or org" aria-label="Search"></div>
+  <select class="input" name="category" aria-label="Category">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if filters.category == c.category_id }}>{{ c.name }}</option>{% endfor %}
+  </select>
+  <select class="input" name="subcategory" aria-label="Subcategory">
+    <option value="">All subcategories</option>
+    {% for s in subcategories %}<option value="{{ s }}" {{ 'selected' if filters.subcategory == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select class="input" name="year" aria-label="Year">
+    <option value="">All years</option>
+    {% for y in years %}<option value="{{ y }}" {{ 'selected' if filters.year == y }}>{{ y }}</option>{% endfor %}
+  </select>
+  <select class="input" name="status" aria-label="Status">
+    {% for s in ['All'] + statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ 'All statuses' if s == 'All' else s }}</option>{% endfor %}
+  </select>
+  <div class="row-actions">
+    <button class="btn btn-primary btn-icon" type="submit" aria-label="Apply"><i data-lucide="search"></i></button>
+    <a class="btn btn-ghost btn-icon" href="{{ url_for('faculty_dashboard') }}" aria-label="Reset"><i data-lucide="rotate-ccw"></i></a>
+  </div>
+</form>
+
+<section class="panel">
+  <div class="panel-head"><h3>{{ rows|length }} record{{ '' if rows|length == 1 else 's' }}</h3>
+    <span class="tag">Showing {{ filters.status if filters.status else 'all' }}</span></div>
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Achievement</th><th>Student</th><th>Category</th><th>Level</th><th>Submitted</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+      {% for a in rows %}
+        <tr>
+          <td style="max-width:300px"><a class="t-title" href="{{ url_for('verification', aid=a.achievement_id) }}">{{ a.title }}</a>
+            <span class="t-sub">{{ a.organization }}{% if not a.certificate_id %} &middot; <span style="color:var(--amber)">no certificate</span>{% endif %}</span></td>
+          <td><span class="t-title">{{ a.student_name }}</span><span class="t-sub mono">{{ a.usn }}</span></td>
+          <td><span class="t-title">{{ a.category_name }}</span>{% if a.subcategory %}<span class="t-sub">{{ a.subcategory }}</span>{% endif %}</td>
+          <td><span class="badge badge-plain">{{ a.level }}</span></td>
+          <td class="muted">{{ a.created_at|fmt_date }}</td>
+          <td>{{ m.badge(a.status) }}</td>
+          <td class="actions">
+            <div class="row-actions">
+              <a class="btn btn-sm btn-ghost" href="{{ url_for('verification', aid=a.achievement_id) }}"><i data-lucide="eye" style="width:14px;height:14px"></i>Review</a>
+              {% if a.status == 'Pending' %}
+              <form method="post" action="{{ url_for('decide', aid=a.achievement_id) }}">
+                {{ m.csrf() }}<input type="hidden" name="decision" value="Approved">
+                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                <button class="btn btn-sm btn-success" type="submit"><i data-lucide="check" style="width:14px;height:14px"></i>Approve</button>
+              </form>
+              <button class="btn btn-sm btn-danger" type="button" data-reject data-title="{{ a.title }}" data-action="{{ url_for('decide', aid=a.achievement_id) }}"><i data-lucide="x" style="width:14px;height:14px"></i>Reject</button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><i data-lucide="party-popper"></i><h4>Nothing to review</h4><p>No achievements match these filters.</p></div>
+  {% endif %}
+</section>
+
+<dialog id="reject-dialog">
+  <form method="post" action="#">
+    {{ m.csrf() }}<input type="hidden" name="decision" value="Rejected">
+    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+    <div class="dlg-body">
+      <h3>Reject achievement</h3>
+      <p id="reject-title" style="margin-bottom:16px"></p>
+      <div class="field" style="margin:0">
+        <label for="reject-remarks">Remarks for the student <span class="req">*</span></label>
+        <textarea class="input" id="reject-remarks" name="remarks" required minlength="5" maxlength="500" placeholder="Explain why this was rejected so the student can fix it."></textarea>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-danger" type="submit"><i data-lucide="x"></i>Reject</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

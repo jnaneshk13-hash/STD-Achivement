@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set active = 'students' %}
+{% block title %}Student records{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h1>Student records</h1><p>Browse every student and their achievement history.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="{{ url_for('faculty_dashboard') }}"><i data-lucide="shield-check"></i>Verification queue</a></div>
+</div>
+
+<div class="grid-2" style="grid-template-columns:{{ '1fr 1.4fr' if selected else '1fr' }}">
+  <section class="panel">
+    <div class="panel-head">
+      <h3>Students ({{ students|length }})</h3>
+      <form method="get" class="input-icon" style="width:230px"><i data-lucide="search"></i>
+        <input class="input" style="padding:8px 12px 8px 38px;font-size:13.5px" type="search" name="q" value="{{ q }}" placeholder="Name, USN, department"></form>
+    </div>
+    {% if students %}
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Student</th>{% if not selected %}<th>Department</th>{% endif %}<th>Total</th><th>Approved</th><th>Pending</th></tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr style="{{ 'background:rgba(77,141,255,.07)' if selected and selected.student_id == s.student_id }}">
+          <td><a class="t-title" href="{{ url_for('faculty_students', sid=s.student_id) }}">{{ s.full_name }}</a><span class="t-sub mono">{{ s.usn }}</span></td>
+          {% if not selected %}<td>{{ s.department }}</td>{% endif %}
+          <td>{{ s.total_achievements }}</td><td style="color:var(--green)">{{ s.approved_count }}</td><td style="color:var(--amber)">{{ s.pending_count }}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="empty"><i data-lucide="users-round"></i><h4>No students found</h4></div>{% endif %}
+  </section>
+
+  {% if selected %}
+  <section class="panel" style="align-self:start">
+    <div class="panel-head">
+      <div class="user-chip" style="margin:0"><span class="avatar">{{ selected.full_name|initials }}</span>
+        <div><b style="max-width:none">{{ selected.full_name }}</b><small style="text-transform:none;letter-spacing:0">{{ selected.department }} &middot; Year {{ selected.year_of_study }}</small></div></div>
+      <a class="btn btn-ghost btn-icon" href="{{ url_for('faculty_students') }}" aria-label="Close"><i data-lucide="x"></i></a>
+    </div>
+    {% if records %}
+    <ul class="feed">
+      {% for r in records %}
+      <li>
+        <span class="dot {{ r.status }}"><i data-lucide="{{ m.status_icon(r.status) }}"></i></span>
+        <div style="flex:1;min-width:0">
+          <a href="{{ url_for('verification', aid=r.achievement_id) }}"><b>{{ r.title }}</b></a>
+          <small>{{ r.category_name }}{% if r.subcategory %} ({{ r.subcategory }}){% endif %} &middot; {{ r.level }} &middot; {{ r.achievement_date|fmt_date }}</small>
+          {% if r.remarks %}<div class="note">{{ r.remarks }}</div>{% endif %}
+        </div>
+        {{ m.badge(r.status) }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="empty"><i data-lucide="inbox"></i><h4>No achievements yet</h4></div>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

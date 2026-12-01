@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set active = 'achievements' %}
+{% block title %}My achievements{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>My achievements</h1>
+    <p>{{ rows|length }} record{{ '' if rows|length == 1 else 's' }} found{% if filters.q or filters.category or filters.subcategory or filters.year or filters.status %} for your filters{% endif %}.</p>
+  </div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('add_achievement') }}"><i data-lucide="plus"></i>New achievement</a></div>
+</div>
+
+<form class="toolbar glass" method="get" data-autofilter>
+  <div class="input-icon"><i data-lucide="search"></i>
+    <input class="input" type="search" name="q" value="{{ filters.q }}" placeholder="Search title, subcategory or org" aria-label="Search by title, subcategory or organization"></div>
+  <select class="input" name="category" aria-label="Category">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.category_id }}" {{ 'selected' if filters.category == c.category_id }}>{{ c.name }}</option>{% endfor %}
+  </select>
+  <select class="input" name="subcategory" aria-label="Subcategory">
+    <option value="">All subcategories</option>
+    {% for s in subcategories %}<option value="{{ s }}" {{ 'selected' if filters.subcategory == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select class="input" name="year" aria-label="Year">
+    <option value="">All years</option>
+    {% for y in years %}<option value="{{ y }}" {{ 'selected' if filters.year == y }}>{{ y }}</option>{% endfor %}
+  </select>
+  <select class="input" name="sort" aria-label="Sort">
+    <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Newest first</option>
+    <option value="oldest" {{ 'selected' if filters.sort == 'oldest' }}>Oldest first</option>
+    <option value="title" {{ 'selected' if filters.sort == 'title' }}>Title A-Z</option>
+  </select>
+  <div class="row-actions">
+    <input type="hidden" name="status" value="{{ filters.status }}">
+    <button class="btn btn-primary btn-icon" type="submit" aria-label="Apply filters"><i data-lucide="search"></i></button>
+    {% if filters.q or filters.category or filters.subcategory or filters.year or filters.status %}<a class="btn btn-ghost btn-icon" href="{{ url_for('achievements') }}" aria-label="Clear filters"><i data-lucide="rotate-ccw"></i></a>{% endif %}
+  </div>
+</form>
+
+<div class="chips">
+  {% set base = {'q': filters.q, 'category': filters.category, 'subcategory': filters.subcategory, 'year': filters.year, 'sort': filters.sort} %}
+  <a class="chip {{ 'active' if not filters.status }}" href="{{ url_for('achievements', **base) }}">All</a>
+  {% for s in statuses %}<a class="chip {{ 'active' if filters.status == s }}" href="{{ url_for('achievements', status=s, **base) }}">{{ s }}</a>{% endfor %}
+</div>
+
+{% if rows %}
+<div class="ledger">
+  {% for a in rows %}
+  <article class="entry">
+    <div class="date"><b>{{ a.achievement_date.strftime('%d') }}</b><span>{{ a.achievement_date.strftime('%b %Y') }}</span></div>
+    <div style="min-width:0">
+      <h3>{{ a.title }}</h3>
+      <div class="meta">
+        <span><i data-lucide="tag"></i>{{ a.category_name }}</span>
+        {% if a.subcategory %}<span class="subcat-pill">{{ a.subcategory }}</span>{% endif %}
+        <span><i data-lucide="building-2"></i>{{ a.organization }}</span>
+        <span><i data-lucide="signal"></i>{{ a.level }}</span>
+        {% if a.certificate_id %}<span><i data-lucide="paperclip"></i><a href="{{ url_for('certificate_view', cid=a.certificate_id) }}" target="_blank" data-cert-preview data-url="{{ url_for('certificate_view', cid=a.certificate_id) }}" data-download="{{ url_for('certificate_download', cid=a.certificate_id) }}" data-title="{{ a.title }}" data-meta="{{ a.category_name }}{% if a.subcategory %} · {{ a.subcategory }}{% endif %} · {{ a.organization }}" data-mime="{{ a.mime_type }}">Certificate</a></span>{% endif %}
+      </div>
+      {% if a.description %}<p class="desc">{{ a.description }}</p>{% endif %}
+      {% if a.status != 'Pending' %}
+      <div class="remarks {{ a.status }}">
+        <b>{{ a.remarks or ('Approved without remarks.' if a.status == 'Approved' else 'Rejected without remarks.') }}</b>
+        <small>{{ a.status }} by {{ a.verified_by }} on {{ a.verified_at|fmt_datetime }}</small>
+      </div>
+      {% endif %}
+    </div>
+    <div class="side">
+      {{ m.badge(a.status) }}
+      {% if a.status == 'Pending' %}
+      <div class="row-actions">
+        <a class="btn btn-sm" href="{{ url_for('edit_achievement', aid=a.achievement_id) }}"><i data-lucide="pencil" style="width:14px;height:14px"></i>Edit</a>
+        <form method="post" action="{{ url_for('delete_achievement', aid=a.achievement_id) }}" data-confirm="Delete '{{ a.title }}' and its certificate? This cannot be undone.">
+          {{ m.csrf() }}
+          <button class="btn btn-sm btn-danger" type="submit"><i data-lucide="trash-2" style="width:14px;height:14px"></i>Delete</button>
+        </form>
+      </div>
+      {% else %}
+      <span class="tag"><i data-lucide="lock" style="width:13px;height:13px;vertical-align:-2px"></i> Locked</span>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel empty">
+  <i data-lucide="search-x"></i>
+  <h4>No achievements found</h4>
+  <p>{% if filters.q or filters.category or filters.year or filters.status %}Try adjusting or clearing your filters.{% else %}You have not added any achievements yet.{% endif %}</p>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('add_achievement') }}"><i data-lucide="plus"></i>Add achievement</a>
+</div>
+{% endif %}
+{% endblock %}

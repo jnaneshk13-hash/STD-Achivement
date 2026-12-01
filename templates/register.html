@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set public = true %}
+{% block title %}Create account{% endblock %}
+
+{% block public %}
+<header class="topbar">
+  <div class="topbar-inner">
+    {{ m.brand() }}
+    <div class="nav-actions">{{ m.theme_toggle(compact=true) }}<a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Sign in</a></div>
+  </div>
+</header>
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <span class="eyebrow">Student registration</span>
+    <h2>Open your <span class="grad-text">personal vault.</span></h2>
+    <p>Create a student account to start recording achievements and uploading certificates for faculty verification.</p>
+    <ul class="auth-points">
+      <li><span class="ico"><i data-lucide="user-round-check"></i></span><span>Takes under a minute. Use your college email and USN.</span></li>
+      <li><span class="ico"><i data-lucide="file-up"></i></span><span>Upload PDF, JPG or PNG certificates up to 5 MB.</span></li>
+      <li><span class="ico"><i data-lucide="badge-check"></i></span><span>Get verified by faculty and build a trusted portfolio.</span></li>
+    </ul>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card" style="max-width:520px">
+      <h1>Create your account</h1>
+      <p class="sub">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+      <form method="post" novalidate>
+        {{ m.csrf() }}
+        <div class="field {{ 'has-error' if errors.full_name }}">
+          <label for="full_name">Full name <span class="req">*</span></label>
+          <input class="input" id="full_name" name="full_name" value="{{ values.get('full_name','') }}" placeholder="Aarav Sharma" autocomplete="name" required>
+          {{ m.error(errors, 'full_name') }}
+        </div>
+        <div class="form-row">
+          <div class="field {{ 'has-error' if errors.usn }}">
+            <label for="usn">USN / Roll no. <span class="req">*</span></label>
+            <input class="input mono" id="usn" name="usn" value="{{ values.get('usn','') }}" placeholder="1VA22CS001" maxlength="20" required style="text-transform:uppercase">
+            {{ m.error(errors, 'usn') }}
+          </div>
+          <div class="field {{ 'has-error' if errors.year_of_study }}">
+            <label for="year_of_study">Year of study <span class="req">*</span></label>
+            <select class="input" id="year_of_study" name="year_of_study" required>
+              {% for y in range(1, 5) %}<option value="{{ y }}" {{ 'selected' if values.get('year_of_study')|string == y|string }}>Year {{ y }}</option>{% endfor %}
+            </select>
+            {{ m.error(errors, 'year_of_study') }}
+          </div>
+        </div>
+        <div class="field {{ 'has-error' if errors.email }}">
+          <label for="email">College email <span class="req">*</span></label>
+          <input class="input" id="email" name="email" type="email" value="{{ values.get('email','') }}" placeholder="you@college.edu" autocomplete="email" required>
+          {{ m.error(errors, 'email') }}
+        </div>
+        <div class="field {{ 'has-error' if errors.department }}">
+          <label for="department">Department <span class="req">*</span></label>
+          <select class="input" id="department" name="department" required>
+            <option value="">Select department</option>
+            {% for d in DEPARTMENTS %}<option value="{{ d }}" {{ 'selected' if values.get('department') == d }}>{{ d }}</option>{% endfor %}
+          </select>
+          {{ m.error(errors, 'department') }}
+        </div>
+        <div class="form-row">
+          <div class="field {{ 'has-error' if errors.password }}">
+            <label for="password">Password <span class="req">*</span></label>
+            <div class="pw-wrap">
+              <input class="input" id="password" name="password" type="password" autocomplete="new-password" placeholder="Min. 8 characters" required>
+              <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password"><i data-lucide="eye"></i></button>
+            </div>
+            <div class="strength" data-strength="password"><i></i></div>
+            {{ m.error(errors, 'password') }}
+          </div>
+          <div class="field {{ 'has-error' if errors.confirm_password }}">
+            <label for="confirm_password">Confirm password <span class="req">*</span></label>
+            <input class="input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" placeholder="Repeat password" required>
+            {{ m.error(errors, 'confirm_password') }}
+          </div>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Create account <i data-lucide="arrow-right"></i></button>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

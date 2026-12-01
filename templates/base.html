@@ -1,0 +1,119 @@
+{% import '_macros.html' as m with context %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080f">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('sav-theme');
+        if (t !== 'light' && t !== 'dark') t = 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', t === 'light' ? '#f4f7fc' : '#05080f');
+      } catch (e) {}
+    })();
+  </script>
+  <title>{% block title %}Student Achievement Vault{% endblock %} | Achievement Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5 20 7v10l-8 4.5L4 17V7z' fill='%234d8dff'/%3E%3C/svg%3E">
+</head>
+<body>
+{% set urole = session.get('role') %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="toasts" role="status" aria-live="polite">
+    {% for cat, msg in messages %}
+    <div class="toast {{ cat if cat in ['success','error','info'] else 'info' }}">
+      <i data-lucide="{{ {'success':'check-circle-2','error':'alert-triangle','info':'info'}.get(cat,'info') }}"></i>
+      <span>{{ msg }}</span>
+      <button class="x" type="button" aria-label="Dismiss"><i data-lucide="x" style="width:15px;height:15px"></i></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+{% if urole and not public %}
+<div class="mobile-bar">
+  {{ m.brand() }}
+  <div class="mobile-actions">
+    {{ m.theme_toggle(compact=true) }}
+    <button class="btn btn-icon btn-ghost" data-menu aria-label="Open menu"><i data-lucide="menu"></i></button>
+  </div>
+</div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    {{ m.brand() }}
+    <div class="nav-label">{{ {'student':'My Vault','faculty':'Verification','admin':'Administration'}[urole] }}</div>
+    <nav class="side-nav" aria-label="Main">
+      {% if urole == 'student' %}
+        <a href="{{ url_for('student_dashboard') }}" class="{{ 'active' if active == 'dashboard' }}"><i data-lucide="layout-grid"></i>Dashboard</a>
+        <a href="{{ url_for('add_achievement') }}" class="{{ 'active' if active == 'add' }}"><i data-lucide="plus-circle"></i>Add Achievement</a>
+        <a href="{{ url_for('achievements') }}" class="{{ 'active' if active == 'achievements' }}"><i data-lucide="trophy"></i>My Achievements</a>
+        <a href="{{ url_for('certificate_vault') }}" class="{{ 'active' if active == 'vault' }}"><i data-lucide="archive"></i>Certificate Vault</a>
+        <a href="{{ url_for('profile') }}" class="{{ 'active' if active == 'profile' }}"><i data-lucide="user-round"></i>Profile</a>
+      {% elif urole == 'faculty' %}
+        <a href="{{ url_for('faculty_dashboard') }}" class="{{ 'active' if active == 'queue' }}"><i data-lucide="shield-check"></i>Verification Queue</a>
+        <a href="{{ url_for('faculty_students') }}" class="{{ 'active' if active == 'students' }}"><i data-lucide="users-round"></i>Student Records</a>
+      {% else %}
+        <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if active == 'admin' }}"><i data-lucide="gauge"></i>Control Center</a>
+      {% endif %}
+    </nav>
+    <div class="side-user">
+      {{ m.theme_toggle() }}
+      <div class="user-chip">
+        <span class="avatar">{{ session.get('name', '?')|initials }}</span>
+        <div><b>{{ session.get('name') }}</b><small>{{ urole }}</small></div>
+      </div>
+      <form method="post" action="{{ url_for('logout') }}">
+        {{ m.csrf() }}
+        <button class="btn btn-ghost btn-sm btn-block" type="submit"><i data-lucide="log-out" style="width:15px;height:15px"></i>Sign out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<dialog id="confirm-dialog">
+  <div class="dlg-body">
+    <h3>Are you sure?</h3>
+    <p id="confirm-text">This action cannot be undone.</p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+    <button class="btn btn-danger" type="button" id="confirm-yes">Yes, continue</button>
+  </div>
+</dialog>
+
+<dialog id="cert-preview-dialog" class="cert-modal">
+  <div class="cert-modal-head">
+    <div style="min-width:0">
+      <h3 id="cp-title">Certificate preview</h3>
+      <p id="cp-meta" class="muted"></p>
+    </div>
+    <div class="row-actions">
+      <button class="btn btn-sm btn-ghost" type="button" id="cp-rotate" title="Rotate 90°" aria-label="Rotate 90 degrees"><i data-lucide="rotate-cw" style="width:15px;height:15px"></i>Rotate</button>
+      <a class="btn btn-sm btn-ghost" id="cp-open" target="_blank" href="#"><i data-lucide="external-link" style="width:15px;height:15px"></i>Open</a>
+      <a class="btn btn-sm btn-primary" id="cp-download" href="#"><i data-lucide="download" style="width:15px;height:15px"></i>Download</a>
+      <button class="btn btn-sm btn-ghost btn-icon" type="button" data-close aria-label="Close preview"><i data-lucide="x"></i></button>
+    </div>
+  </div>
+  <div class="cert-modal-body" id="cp-body"></div>
+</dialog>
+{% else %}
+  {% block public %}{% endblock %}
+{% endif %}
+
+<script src="https://unpkg.com/lucide@0.263.1/dist/umd/lucide.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

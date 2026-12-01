@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set active = 'admin' %}
+{% block title %}Control center{% endblock %}
+
+{% block content %}
+{% set donut = [
+  {'label': 'Approved', 'value': totals.approved, 'color': '#35d6a0'},
+  {'label': 'Pending', 'value': totals.pending, 'color': '#f5b94a'},
+  {'label': 'Rejected', 'value': totals.rejected, 'color': '#ff6b7d'}] %}
+<div class="page-head">
+  <div><h1>Control center</h1><p>System-wide view of the achievement archive.</p></div>
+</div>
+
+<div class="tabs" role="tablist">
+  <button class="tab" data-tab="overview"><i data-lucide="gauge" style="width:16px;height:16px"></i>Overview</button>
+  <button class="tab" data-tab="pending"><i data-lucide="clock-3" style="width:16px;height:16px"></i>Pending ({{ totals.pending }})</button>
+  <button class="tab" data-tab="students"><i data-lucide="graduation-cap" style="width:16px;height:16px"></i>Students</button>
+  <button class="tab" data-tab="faculty"><i data-lucide="presentation" style="width:16px;height:16px"></i>Faculty</button>
+  <button class="tab" data-tab="categories"><i data-lucide="tags" style="width:16px;height:16px"></i>Categories</button>
+</div>
+
+<!-- ============ OVERVIEW ============ -->
+<div class="tab-pane" id="pane-overview">
+  <div class="stat-grid">
+    <div class="stat violet"><div class="top">Total achievements <i data-lucide="trophy"></i></div><b data-count="{{ totals.achievements }}">0</b><small>{{ totals.certificates }} certificates &middot; {{ totals.storage|filesize }}</small></div>
+    <div class="stat"><div class="top">Students <i data-lucide="graduation-cap"></i></div><b data-count="{{ totals.students }}">0</b><small>Registered accounts</small></div>
+    <div class="stat green"><div class="top">Faculty <i data-lucide="presentation"></i></div><b data-count="{{ totals.faculty }}">0</b><small>Verification staff</small></div>
+    <div class="stat amber"><div class="top">Pending review <i data-lucide="clock-3"></i></div><b data-count="{{ totals.pending }}">0</b><small>Awaiting faculty</small></div>
+  </div>
+  <div class="grid-2 even">
+    <section class="panel">
+      <div class="panel-head"><h3>Verification status</h3></div>
+      {% if totals.achievements %}
+      <div class="donut-wrap">
+        <div class="donut" data-donut='{{ donut|tojson }}'><div class="center"><b>{{ totals.achievements }}</b><small>total</small></div></div>
+        <div class="legend">{% for d in donut %}<div><i style="background:{{ d.color }}"></i>{{ d.label }}<b>{{ d.value }}</b></div>{% endfor %}</div>
+      </div>
+      {% else %}<div class="empty"><i data-lucide="chart-pie"></i><p>No achievements yet.</p></div>{% endif %}
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>Achievements by level</h3></div>
+      {% if levels %}
+      {% set topl = levels[0].total %}
+      <div class="bars">
+        {% for l in levels %}
+        <div class="bar-row"><div class="meta"><span>{{ l.level }}</span><span>{{ l.total }}</span></div>
+          <div class="bar-track"><div class="bar-fill" data-width="{{ (l.total / topl * 100)|round|int }}"></div></div></div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty"><i data-lucide="signal"></i><p>No data yet.</p></div>{% endif %}
+    </section>
+  </div>
+  <section class="panel">
+    <div class="panel-head"><h3>Achievements by category</h3></div>
+    {% set topc = (cat_stats|map(attribute='total')|max) or 1 %}
+    <div class="bars">
+      {% for c in cat_stats %}
+      <div class="bar-row">
+        <div class="meta"><span>{{ c.name }}{% if not c.is_active %} <span class="tag">(hidden)</span>{% endif %}</span>
+          <span>{{ c.approved }} approved &middot; {{ c.pending }} pending &middot; {{ c.rejected }} rejected</span></div>
+        <div class="bar-track"><div class="stack" data-width="{{ (c.total / topc * 100)|round|int }}">
+          {% if c.total %}
+          <i style="width:{{ c.approved / c.total * 100 }}%;background:var(--green)"></i>
+          <i style="width:{{ c.pending / c.total * 100 }}%;background:var(--amber)"></i>
+          <i style="width:{{ c.rejected / c.total * 100 }}%;background:var(--red)"></i>
+          {% endif %}
+        </div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- ============ PENDING ============ -->
+<div class="tab-pane" id="pane-pending">
+  <section class="panel">
+    <div class="panel-head"><h3>Pending verification records</h3><span class="tag">Oldest first</span></div>
+    {% if pending %}
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Achievement</th><th>Student</th><th>Category</th><th>Level</th><th>Waiting since</th></tr></thead>
+      <tbody>
+      {% for p in pending %}
+        <tr><td class="t-title" style="max-width:320px">{{ p.title }}</td>
+          <td><span class="t-title">{{ p.student_name }}</span><span class="t-sub mono">{{ p.usn }}</span></td>
+          <td><span class="t-title">{{ p.category_name }}</span>{% if p.subcategory %}<span class="t-sub">{{ p.subcategory }}</span>{% endif %}</td><td><span class="badge badge-plain">{{ p.level }}</span></td>
+          <td class="muted">{{ p.created_at|fmt_datetime }}</td></tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="empty"><i data-lucide="party-popper"></i><h4>All caught up</h4><p>No achievements are waiting for verification.</p></div>{% endif %}
+  </section>
+</div>
+
+<!-- ============ STUDENTS ============ -->
+<div class="tab-pane" id="pane-students">
+  <section class="panel">
+    <div class="panel-head"><h3>Manage students ({{ students|length }})</h3>
+      <form method="get" action="{{ url_for('admin_dashboard', _anchor='students') }}" class="input-icon" style="width:260px"><i data-lucide="search"></i>
+        <input class="input" style="padding:8px 12px 8px 38px;font-size:13.5px" type="search" name="q" value="{{ q }}" placeholder="Search name, USN, email"></form>
+    </div>
+    {% if students %}
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Student</th><th>Department</th><th>Records</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr>
+          <td><span class="t-title">{{ s.full_name }}</span><span class="t-sub"><span class="mono">{{ s.usn }}</span> &middot; {{ s.email }}</span></td>
+          <td>{{ s.department }}<span class="t-sub" style="display:block">Year {{ s.year_of_study }}</span></td>
+          <td><span title="Total / Approved / Pending / Rejected">{{ s.total_achievements }} <span class="muted">(<span style="color:var(--green)">{{ s.approved_count }}</span>/<span style="color:var(--amber)">{{ s.pending_count }}</span>/<span style="color:var(--red)">{{ s.rejected_count }}</span>)</span></span></td>
+          <td>{% if s.is_active %}<span class="badge badge-Approved">Active</span>{% else %}<span class="badge badge-Rejected">Disabled</span>{% endif %}</td>
+          <td class="actions"><div class="row-actions">
+            <form method="post" action="{{ url_for('admin_toggle_student', sid=s.student_id) }}">{{ m.csrf() }}
+              <button class="btn btn-sm" type="submit">{{ 'Disable' if s.is_active else 'Enable' }}</button></form>
+            <form method="post" action="{{ url_for('admin_delete_student', sid=s.student_id) }}" data-confirm="Permanently delete {{ s.full_name }} and all of their achievements and certificates?">{{ m.csrf() }}
+              <button class="btn btn-sm btn-danger btn-icon" type="submit" aria-label="Delete student"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button></form>
+          </div></td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="empty"><i data-lucide="users-round"></i><h4>No students found</h4></div>{% endif %}
+  </section>
+</div>
+
+<!-- ============ FACULTY ============ -->
+<div class="tab-pane" id="pane-faculty">
+  <section class="panel">
+    <div class="panel-head"><h3>Add faculty account</h3></div>
+    <form method="post" action="{{ url_for('admin_add_faculty') }}" class="inline-form">
+      {{ m.csrf() }}
+      <div class="field"><label for="f_name">Full name</label><input class="input" id="f_name" name="full_name" required placeholder="Dr. Jane Doe"></div>
+      <div class="field"><label for="f_email">Email</label><input class="input" id="f_email" type="email" name="email" required placeholder="jane@college.edu"></div>
+      <div class="field"><label for="f_dept">Department</label>
+        <select class="input" id="f_dept" name="department" required><option value="">Select</option>{% for d in DEPARTMENTS %}<option>{{ d }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f_desig">Designation</label><input class="input" id="f_desig" name="designation" placeholder="Assistant Professor"></div>
+      <div class="field"><label for="f_pw">Initial password</label><input class="input" id="f_pw" type="password" name="password" required autocomplete="new-password" placeholder="Min. 8, letters + digits"></div>
+      <button class="btn btn-primary" type="submit"><i data-lucide="user-plus"></i>Create</button>
+    </form>
+    <div class="panel-head" style="border-top:0"><h3>Faculty ({{ faculty|length }})</h3></div>
+    {% if faculty %}
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Name</th><th>Department</th><th>Reviewed</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+      {% for f in faculty %}
+        <tr>
+          <td><span class="t-title">{{ f.full_name }}</span><span class="t-sub">{{ f.email }}</span></td>
+          <td>{{ f.department }}<span class="t-sub" style="display:block">{{ f.designation }}</span></td>
+          <td>{{ f.reviewed }}</td>
+          <td>{% if f.is_active %}<span class="badge badge-Approved">Active</span>{% else %}<span class="badge badge-Rejected">Disabled</span>{% endif %}</td>
+          <td class="actions"><div class="row-actions">
+            <form method="post" action="{{ url_for('admin_toggle_faculty', fid=f.faculty_id) }}">{{ m.csrf() }}
+              <button class="btn btn-sm" type="submit">{{ 'Disable' if f.is_active else 'Enable' }}</button></form>
+            <form method="post" action="{{ url_for('admin_delete_faculty', fid=f.faculty_id) }}" data-confirm="Delete the faculty account for {{ f.full_name }}?">{{ m.csrf() }}
+              <button class="btn btn-sm btn-danger btn-icon" type="submit" aria-label="Delete faculty"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button></form>
+          </div></td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="empty"><i data-lucide="presentation"></i><h4>No faculty accounts</h4><p>Create one above so achievements can be verified.</p></div>{% endif %}
+  </section>
+</div>
+
+<!-- ============ CATEGORIES ============ -->
+<div class="tab-pane" id="pane-categories">
+  <section class="panel">
+    <div class="panel-head"><h3>Add category</h3></div>
+    <form method="post" action="{{ url_for('admin_add_category') }}" class="inline-form" style="grid-template-columns:1fr 2fr auto">
+      {{ m.csrf() }}
+      <div class="field"><label for="c_name">Name</label><input class="input" id="c_name" name="name" required maxlength="60" placeholder="e.g. Entrepreneurship"></div>
+      <div class="field"><label for="c_desc">Description</label><input class="input" id="c_desc" name="description" maxlength="200" placeholder="Short description (optional)"></div>
+      <button class="btn btn-primary" type="submit"><i data-lucide="plus"></i>Add</button>
+    </form>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Category</th><th>Used</th><th>Visibility</th><th style="text-align:right">Actions</th></tr></thead>
+      <tbody>
+      {% for c in cat_stats %}
+        <tr>
+          <td>
+            <form method="post" action="{{ url_for('admin_update_category', cid=c.category_id) }}" class="inline-edit">
+              {{ m.csrf() }}
+              <input class="input" name="name" value="{{ c.name }}" maxlength="60" required aria-label="Category name" style="max-width:190px">
+              <input class="input" name="description" value="{{ c.description or '' }}" maxlength="200" aria-label="Description" placeholder="Description">
+              <button class="btn btn-sm btn-icon" type="submit" aria-label="Save category"><i data-lucide="check" style="width:14px;height:14px"></i></button>
+            </form>
+          </td>
+          <td>{{ c.total }}</td>
+          <td>{% if c.is_active %}<span class="badge badge-Approved">Visible</span>{% else %}<span class="badge badge-plain">Hidden</span>{% endif %}</td>
+          <td class="actions"><div class="row-actions">
+            <form method="post" action="{{ url_for('admin_toggle_category', cid=c.category_id) }}">{{ m.csrf() }}
+              <button class="btn btn-sm" type="submit">{{ 'Hide' if c.is_active else 'Show' }}</button></form>
+            <form method="post" action="{{ url_for('admin_delete_category', cid=c.category_id) }}" data-confirm="Delete the category '{{ c.name }}'?">{{ m.csrf() }}
+              <button class="btn btn-sm btn-danger btn-icon" type="submit" aria-label="Delete category"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button></form>
+          </div></td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set public = true %}
+{% block title %}{{ title }}{% endblock %}
+{% block public %}
+<div class="error-page">
+  <div>
+    <div style="margin-bottom:20px;display:flex;justify-content:center">{{ m.theme_toggle(compact=true) }}</div>
+    <div class="code grad-text serif">{{ code }}</div>
+    <h1 style="font-size:26px">{{ title }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}"><i data-lucide="arrow-left"></i>Back to home</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set active = 'profile' %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h1>Your profile</h1><p>Keep your details current. Your email and USN identify your vault and cannot be changed.</p></div>
+</div>
+
+<div class="grid-2">
+  <form method="post" class="panel" novalidate>
+    {{ m.csrf() }}<input type="hidden" name="action" value="profile">
+    <div class="panel-head"><h3>Personal details</h3></div>
+    <div class="panel-pad">
+      <div class="form-row">
+        <div class="field"><label>Email</label><input class="input" value="{{ student.email }}" readonly></div>
+        <div class="field"><label>USN</label><input class="input mono" value="{{ student.usn }}" readonly></div>
+      </div>
+      <div class="field {{ 'has-error' if errors.full_name }}">
+        <label for="full_name">Full name</label>
+        <input class="input" id="full_name" name="full_name" value="{{ values.full_name }}" required>
+        {{ m.error(errors, 'full_name') }}
+      </div>
+      <div class="form-row">
+        <div class="field {{ 'has-error' if errors.department }}">
+          <label for="department">Department</label>
+          <select class="input" id="department" name="department">
+            {% for d in DEPARTMENTS %}<option value="{{ d }}" {{ 'selected' if values.department == d }}>{{ d }}</option>{% endfor %}
+          </select>
+          {{ m.error(errors, 'department') }}
+        </div>
+        <div class="field {{ 'has-error' if errors.year_of_study }}">
+          <label for="year_of_study">Year of study</label>
+          <select class="input" id="year_of_study" name="year_of_study">
+            {% for y in range(1, 7) %}<option value="{{ y }}" {{ 'selected' if values.year_of_study|string == y|string }}>Year {{ y }}</option>{% endfor %}
+          </select>
+          {{ m.error(errors, 'year_of_study') }}
+        </div>
+      </div>
+      <div class="field {{ 'has-error' if errors.phone }}">
+        <label for="phone">Phone</label>
+        <input class="input" id="phone" name="phone" value="{{ values.phone or '' }}" placeholder="+91 98765 43210">
+        {{ m.error(errors, 'phone') }}
+      </div>
+      <div class="field">
+        <label for="bio">Short bio</label>
+        <textarea class="input" id="bio" name="bio" maxlength="300" placeholder="A line about you (optional)">{{ values.bio or '' }}</textarea>
+      </div>
+      <button class="btn btn-primary" type="submit"><i data-lucide="save"></i>Save profile</button>
+    </div>
+  </form>
+
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="panel panel-pad">
+      <div class="user-chip" style="margin:0">
+        <span class="avatar" style="width:56px;height:56px;font-size:19px">{{ student.full_name|initials }}</span>
+        <div><b style="font-size:17px;max-width:none">{{ student.full_name }}</b><small>{{ student.department }}</small></div>
+      </div>
+      <div style="display:flex;gap:30px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)">
+        <div><span class="serif" style="font-size:34px;line-height:1">{{ stats.total }}</span><div class="muted" style="font-size:12.5px">Achievements</div></div>
+        <div><span class="serif" style="font-size:34px;line-height:1">{{ stats.approved or 0 }}</span><div class="muted" style="font-size:12.5px">Verified</div></div>
+        <div><span class="serif" style="font-size:34px;line-height:1">{{ student.created_at.strftime('%Y') }}</span><div class="muted" style="font-size:12.5px">Member since</div></div>
+      </div>
+    </section>
+
+    <form method="post" class="panel" novalidate>
+      {{ m.csrf() }}<input type="hidden" name="action" value="password">
+      <div class="panel-head"><h3>Change password</h3></div>
+      <div class="panel-pad">
+        <div class="field {{ 'has-error' if errors.current_password }}">
+          <label for="current_password">Current password</label>
+          <input class="input" id="current_password" name="current_password" type="password" autocomplete="current-password">
+          {{ m.error(errors, 'current_password') }}
+        </div>
+        <div class="field {{ 'has-error' if errors.new_password }}">
+          <label for="new_password">New password</label>
+          <input class="input" id="new_password" name="new_password" type="password" autocomplete="new-password">
+          <div class="strength" data-strength="new_password"><i></i></div>
+          {{ m.error(errors, 'new_password') }}
+        </div>
+        <div class="field {{ 'has-error' if errors.confirm_password }}">
+          <label for="confirm_password">Confirm new password</label>
+          <input class="input" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password">
+          {{ m.error(errors, 'confirm_password') }}
+        </div>
+        <button class="btn" type="submit"><i data-lucide="key-round"></i>Update password</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

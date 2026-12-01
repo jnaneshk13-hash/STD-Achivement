@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% set public = true %}
+{% block title %}Every achievement, verified and vaulted{% endblock %}
+
+{% block public %}
+<header class="topbar">
+  <div class="topbar-inner">
+    {{ m.brand() }}
+    <nav>
+      <a class="link" href="#features">Features</a>
+      <a class="link" href="#how">How it works</a>
+      <div class="nav-actions">
+        {{ m.theme_toggle(compact=true) }}
+        {% if session.get('role') %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for({'student':'student_dashboard','faculty':'faculty_dashboard','admin':'admin_dashboard'}[session['role']]) }}">Open workspace <i data-lucide="arrow-right" style="width:15px;height:15px"></i></a>
+        {% else %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Sign in</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('register') }}">Create account</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Digital achievement archive</span>
+      <h1>Every achievement, <em class="grad-text">verified</em> and vaulted.</h1>
+      <p class="lead">Student Achievement Vault turns scattered certificates into a trusted, faculty-verified portfolio. Upload once, get approved, and carry a permanent record of everything you have accomplished.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('register') }}">Start your vault <i data-lucide="arrow-right"></i></a>
+        <a class="btn btn-lg" href="{{ url_for('login', role='faculty') }}"><i data-lucide="shield-check"></i>Faculty sign in</a>
+      </div>
+      <div class="hero-stats">
+        <div><b data-count="{{ stats.students }}">0</b><span>Students enrolled</span></div>
+        <div><b data-count="{{ stats.achievements }}">0</b><span>Achievements logged</span></div>
+        <div><b data-count="{{ stats.approved }}">0</b><span>Faculty verified</span></div>
+      </div>
+    </div>
+
+    <div class="vault-visual" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="cert-card c1"></div>
+      <div class="cert-card c2"></div>
+      <div class="cert-card c3">
+        <div class="row">
+          <span class="badge badge-Approved">Verified</span>
+          <span class="seal"><i data-lucide="award"></i></span>
+        </div>
+        <h4>First Place, National Hackathon</h4>
+        <div class="meta">Technical &middot; National level</div>
+        <div class="bar"><i></i></div>
+        <div class="foot"><span>Reviewed by faculty</span><span class="mono">CERT-0042</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">Features</span>
+      <h2>Built for students, trusted by faculty.</h2>
+      <p>One workflow from submission to verification, with every record safely stored and searchable.</p>
+    </div>
+    <div class="features reveal">
+      <div class="feature"><div class="ico"><i data-lucide="trophy"></i></div><h3>Achievement ledger</h3><p>Log titles, organisations, levels and dates. Search and filter by category, year or status in seconds.</p></div>
+      <div class="feature"><div class="ico"><i data-lucide="archive"></i></div><h3>Certificate vault</h3><p>Upload PDF, JPG or PNG proof. Files are validated, renamed and stored securely on the server.</p></div>
+      <div class="feature"><div class="ico"><i data-lucide="shield-check"></i></div><h3>Faculty verification</h3><p>Reviewers approve or reject with remarks. Each record can be verified exactly once.</p></div>
+      <div class="feature"><div class="ico"><i data-lucide="chart-pie"></i></div><h3>Live insights</h3><p>Dashboards built from real database queries: status breakdowns, category mix and recent activity.</p></div>
+      <div class="feature"><div class="ico"><i data-lucide="lock-keyhole"></i></div><h3>Private by design</h3><p>Role-based access keeps every student's records and certificates visible only to those who should see them.</p></div>
+      <div class="feature"><div class="ico"><i data-lucide="settings-2"></i></div><h3>Admin control</h3><p>Manage students, faculty and categories, and watch the pending verification queue from one place.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how" style="padding-top:20px">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow">How it works</span>
+      <h2>From certificate to credential in four steps.</h2>
+    </div>
+    <div class="steps reveal">
+      <div class="step"><div class="num">01</div><h3>Create your account</h3><p>Register with your USN and college email to open a personal vault.</p></div>
+      <div class="step"><div class="num">02</div><h3>Submit an achievement</h3><p>Add the details and attach the certificate as proof.</p></div>
+      <div class="step"><div class="num">03</div><h3>Faculty review</h3><p>A faculty member inspects the certificate and records a decision with remarks.</p></div>
+      <div class="step"><div class="num">04</div><h3>Build your portfolio</h3><p>Approved achievements become part of your verified, permanent record.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="cta-band reveal">
+    <h2>Ready to <em class="grad-text">vault</em> your achievements?</h2>
+    <p>Join in under a minute. Your first certificate is one upload away.</p>
+    <a class="btn btn-primary btn-lg" href="{{ url_for('register') }}">Create your free account <i data-lucide="arrow-right"></i></a>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="container">
+    <span>&copy; {{ this_year }} Student Achievement Vault. A DBMS mini project.</span>
+    <span>Flask &middot; MySQL &middot; Vanilla JS</span>
+  </div>
+</footer>
+{% endblock %}
